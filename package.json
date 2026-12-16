@@ -1,0 +1,25 @@
+{
+  "name": "velodrome",
+  "version": "0.44.0",
+  "private": true,
+  "type": "module",
+  "description": "Indoor velodrome racing game",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test tests/core.test.mjs tests/race.test.mjs tests/bluetooth.test.mjs",
+    "test:browser": "node build.mjs && node tests/browser.mjs && node tests/game.browser.mjs && node tests/madison.browser.mjs && node tests/devices.browser.mjs && node tests/sound.browser.mjs && node tests/crit.browser.mjs && node tests/announcer.browser.mjs && node tests/controls.browser.mjs && node tests/sixday.browser.mjs && node tests/voice.browser.mjs && node tests/sensor.browser.mjs && node tests/derny.browser.mjs && node tests/standard.browser.mjs && node tests/single-event.browser.mjs && node tests/online.browser.mjs",
+    "races": "node build.mjs && node tests/race-stats.mjs"
+  },
+  "dependencies": {
+    "@diffusionstudio/piper-wasm": "^1.0.0",
+    "mespeak": "^2.0.2",
+    "onnxruntime-web": "^1.18.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1",
+    "typescript": "7.0.2"
+  }
+}

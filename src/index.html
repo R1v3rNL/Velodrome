@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velodrome</title>
+<meta name="claude:search" content="A 3D indoor track cycling game: race scratch, points, elimination, Madison, team time trial and derny races on a banked velodrome against computer riders, or ride a whole six-day night. Ride with the keyboard or let the computer ride; in Chrome, opened as a file, it connects to a smart trainer. Wooden boards, banked bends and full stands, with an announcer and music.">
+<style>
+/*FONT*/
+:root {
+  --venue: #17232f; --panel: #223240; --edge: #38505f; --ink: #f2f6f8; --quiet: #a9bcc9;
+  --azur: #53b7e8; --sprint: #e0393e; --stayer: #2d6fd2; --pine: #c89d6c; --good: #6fd39b; --warn: #ffcf5c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--venue); color: var(--ink); font: 16px/1.5 Velo, system-ui, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+header { border-bottom: 4px solid var(--azur); }
+header .wrap { display: flex; align-items: flex-end; gap: 36px; flex-wrap: wrap; padding-top: 18px; }
+.brand { font-size: 34px; font-weight: 800; font-stretch: 75%; line-height: 1; margin: 0 0 12px; }
+nav { display: flex; gap: 4px; }
+nav button { background: none; border: 0; border-radius: 4px 4px 0 0; padding: 10px 18px; font-weight: 600; color: var(--quiet); }
+nav button[aria-selected="true"] { background: var(--azur); color: #07202e; }
+.chips { margin: 0 0 12px auto; display: flex; gap: 22px; font-size: 14px; color: var(--quiet); flex-wrap: wrap; }
+.chips span::before, .status::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: #667b8a; }
+[data-tone="ok"]::before { background: var(--good) !important; }
+[data-tone="wait"]::before { background: var(--warn) !important; }
+main.wrap { padding-top: 30px; padding-bottom: 60px; }
+h2 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+p { margin: 0 0 12px; }
+.lead { color: var(--quiet); max-width: 62ch; margin-bottom: 22px; }
+button { font: inherit; color: var(--ink); cursor: pointer; background: transparent; border: 1px solid #6a8495; border-radius: 4px; padding: 8px 16px; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; }
+button.main { background: var(--azur); border-color: var(--azur); color: #07202e; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+.panel { background: var(--panel); border-radius: 6px; padding: 22px; }
+.alert { background: #4a2a2e; border-left: 4px solid var(--sprint); padding: 12px 16px; margin-bottom: 22px; }
+.error { color: #ff9ea1; font-size: 14px; margin: 4px 0 0; }
+.error:empty, .note:empty { display: none; }
+.note { color: var(--warn); font-size: 14px; }
+
+/* Rider */
+.field { display: grid; grid-template-columns: 170px 120px 40px; align-items: center; column-gap: 12px; margin-bottom: 10px; }
+.field .error { grid-column: 2 / -1; }
+.field span { color: var(--quiet); }
+input[type="text"] { font: 600 22px Velo, system-ui, sans-serif; font-stretch: 80%; width: 100%; background: #101a23; color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; padding: 4px 10px; }
+input[aria-invalid="true"] { border-color: var(--sprint); }
+fieldset { border: 0; padding: 0; margin: 22px 0 18px; }
+legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.big { font-size: 88px; line-height: 1; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+.big small { font-size: 20px; font-weight: 500; font-stretch: 100%; color: var(--quiet); margin-left: 8px; }
+table { border-collapse: collapse; width: 100%; margin-top: 18px; }
+th, td { text-align: left; padding: 7px 0; border-top: 1px solid var(--edge); font-weight: 400; }
+th { color: var(--quiet); } td { font-weight: 600; }
+td.estimate { color: var(--warn); font-weight: 400; font-size: 14px; }
+#warnings p { color: var(--warn); margin: 14px 0 0; }
+
+/* Devices */
+.dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.bt-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px; background: #1b2935; border: 1px solid var(--edge); font-size: 14px; font-weight: 600; color: var(--quiet); }
+.bt-pill .bt-icon { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #2c3e4c; color: var(--quiet); }
+.bt-pill svg { width: 15px; height: 15px; }
+.bt-pill[data-tone="ok"] { color: var(--ink); border-color: #2d6d8e; }
+.bt-pill[data-tone="ok"] .bt-icon { background: #1f6fd6; color: #fff; }
+.bt-pill[data-tone="wait"] .bt-icon { background: #6b5520; color: var(--warn); }
+.bt-pill::before { display: none !important; }
+.dev-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+.dev-grid.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 980px) { .dev-grid, .dev-grid.two { grid-template-columns: minmax(0, 1fr); } }
+.card { background: linear-gradient(180deg, #263848 0%, #203040 100%); border: 1px solid #33495a; border-radius: 14px; padding: 20px; box-shadow: 0 10px 28px rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 14px; }
+.card h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.card-head { display: flex; align-items: flex-start; gap: 12px; border: 0; }
+.card-title { flex: 1; min-width: 0; }
+.card .name { color: var(--quiet); font-size: 14px; min-height: 20px; }
+.icon { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(83,183,232,.14); color: var(--azur); }
+.icon svg { width: 24px; height: 24px; }
+.icon.heart { background: rgba(224,57,62,.14); color: #ff6b70; }
+.icon.pad { background: rgba(255,140,40,.14); color: #ff9b45; }
+.icon.bt { background: rgba(31,111,214,.18); color: #6aa8ff; }
+.pill { flex: none; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #18242f; border: 1px solid var(--edge); white-space: nowrap; }
+.pill[data-tone="ok"] { border-color: #2f7a55; background: #173326; }
+.pill[data-tone="wait"] { border-color: #7a6224; background: #2e2915; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { background: #172430; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.tile.wide { grid-column: span 3; }
+.tile.wide2 { grid-column: span 2; }
+.tile b { font-size: 30px; line-height: 1.1; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile span { font-size: 12px; color: var(--quiet); text-transform: uppercase; letter-spacing: .06em; }
+.card-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: auto; }
+.card button { border-radius: 8px; }
+.hint { color: var(--quiet); font-size: 13px; margin: 0; }
+.card .error { margin: 0; }
+
+/* Controls test */
+.pad-card { margin-bottom: 20px; }
+.pad { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.half { display: flex; align-items: center; gap: 22px; justify-content: center; background: #172430; border-radius: 40px; padding: 18px 26px; }
+.cluster { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 4px; }
+.dpad [data-btn="up"] { grid-area: 1 / 2; } .dpad [data-btn="left"] { grid-area: 2 / 1; } .dpad [data-btn="right"] { grid-area: 2 / 3; } .dpad [data-btn="down"] { grid-area: 3 / 2; }
+.abyz [data-btn="y"] { grid-area: 1 / 2; } .abyz [data-btn="z"] { grid-area: 2 / 1; } .abyz [data-btn="a"] { grid-area: 2 / 3; } .abyz [data-btn="b"] { grid-area: 3 / 2; }
+.key { padding: 0; width: 40px; height: 40px; border-radius: 50%; background: #243645; border: 1px solid #3c5567; color: var(--quiet); font-weight: 700; font-size: 14px; transition: background .08s, transform .08s, box-shadow .08s; cursor: default; }
+.key.small { width: 34px; height: 30px; border-radius: 8px; }
+.key.wide { width: 46px; }
+.key.on { background: var(--azur); color: #07202e; border-color: var(--azur); transform: scale(.94); box-shadow: 0 0 0 5px rgba(83,183,232,.25); }
+.key.a.on { background: #6fd39b; border-color: #6fd39b; box-shadow: 0 0 0 5px rgba(111,211,155,.25); }
+.key.b.on { background: #ff6b70; border-color: #ff6b70; box-shadow: 0 0 0 5px rgba(255,107,112,.25); }
+.key.y.on { background: #ffcf5c; border-color: #ffcf5c; box-shadow: 0 0 0 5px rgba(255,207,92,.25); }
+.key.z.on { background: #b28cff; border-color: #b28cff; box-shadow: 0 0 0 5px rgba(178,140,255,.25); }
+.side { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.paddle { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--quiet); }
+.paddle .bar { position: relative; width: 16px; height: 110px; border-radius: 8px; background: #0f1922; overflow: hidden; }
+.paddle .bar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #3c5567; }
+.paddle .bar i { position: absolute; left: 0; right: 0; top: 50%; height: 0; background: #ff9b45; border-radius: 3px; }
+.paddle em { font-style: normal; font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
+.switch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--quiet); cursor: pointer; white-space: nowrap; }
+.switch input { position: absolute; opacity: 0; }
+.switch span { width: 38px; height: 22px; border-radius: 999px; background: #3a4f5f; position: relative; transition: background .15s; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch input:checked + span { background: var(--azur); }
+.switch input:checked + span::after { left: 19px; }
+.switch input:focus-visible + span { outline: 3px solid var(--warn); outline-offset: 2px; }
+.mapping { display: grid; grid-template-columns: repeat(2, max-content minmax(0, 1fr)); gap: 6px 14px; margin: 4px 0 0; font-size: 14px; }
+.mapping dt { color: var(--ink); font-weight: 700; } .mapping dd { margin: 0; color: var(--quiet); }
+.mapping dt.on, .mapping dt.on + dd { color: var(--azur); }
+@media (max-width: 980px) { .pad { grid-template-columns: 1fr; } .mapping { grid-template-columns: max-content minmax(0, 1fr); } }
+
+/* Bluetooth check */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; margin: 0; }
+.steps li > i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #4a6273; margin-top: 1px; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; }
+.steps li div { display: flex; flex-direction: column; }
+.steps li b { font-weight: 600; }
+.steps li span { font-size: 13px; color: var(--quiet); }
+.steps li span:empty { display: none; }
+.steps li[data-state="waiting"] b, .steps li[data-state="skip"] b { color: var(--quiet); font-weight: 500; }
+.steps li[data-state="running"] { background: rgba(83,183,232,.08); }
+.steps li[data-state="running"] > i { border-color: var(--azur); border-top-color: transparent; animation: spin .8s linear infinite; }
+.steps li[data-state="ok"] > i { background: var(--good); border-color: var(--good); color: #0c2417; }
+.steps li[data-state="ok"] > i::before { content: "✓"; }
+.steps li[data-state="fail"] { background: rgba(224,57,62,.1); }
+.steps li[data-state="fail"] > i { background: var(--sprint); border-color: var(--sprint); color: #fff; }
+.steps li[data-state="fail"] > i::before { content: "!"; }
+.steps li[data-state="fail"] span { color: #ffb3b5; }
+.steps li[data-state="skip"] > i { border-style: dashed; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.chips-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips-list:empty { display: none; }
+.chips-list span { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #18324a; border: 1px solid #2d5878; color: #bfe3ff; }
+.verdict { font-weight: 600; font-size: 14px; }
+.verdict[data-tone="ok"] { color: var(--good); } .verdict[data-tone="fail"] { color: #ff9ea1; }
+.tips ul { margin: 0; padding-left: 18px; color: var(--quiet); font-size: 14px; }
+.tips li { margin-bottom: 6px; }
+
+/* Activity log */
+.activity { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.activity li { display: grid; grid-template-columns: 74px 14px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; margin: 0; font-size: 14px; }
+.activity li:nth-child(odd) { background: rgba(255,255,255,.025); }
+.activity time { color: var(--quiet); font-size: 12px; font-variant-numeric: tabular-nums; }
+.activity i { width: 9px; height: 9px; border-radius: 50%; background: #5d7383; }
+.activity li[data-kind="ok"] i { background: var(--good); }
+.activity li[data-kind="warn"] i { background: var(--warn); }
+.activity li[data-kind="bad"] i { background: var(--sprint); }
+.activity li.empty { display: block; color: var(--quiet); }
+ul { padding-left: 20px; margin: 8px 0 0; max-width: 68ch; }
+li { margin-bottom: 4px; }
+details { margin-top: 26px; }
+summary { cursor: pointer; font-weight: 600; }
+pre { background: #101a23; padding: 14px; border-radius: 4px; max-height: 260px; overflow: auto; font: 13px/1.6 Velo, system-ui, sans-serif; white-space: pre-wrap; }
+
+/* Test ride */
+.ride-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+#headline { font-size: 30px; margin: 0; font-weight: 700; font-stretch: 85%; }
+#headline[data-state="paused"] { color: #ff9ea1; }
+#headline[data-state="countdown"] { color: var(--warn); }
+#headline-help { color: var(--quiet); min-height: 24px; }
+#start, #pause, #end { padding: 12px 26px; font-weight: 700; }
+.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 14px 0 22px; }
+.numbers div { border-top: 3px solid var(--edge); padding-top: 6px; }
+.numbers span { color: var(--quiet); }
+.numbers strong { display: block; font-size: clamp(56px, 8.8vw, 116px); line-height: 1; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+
+/* The ride is drawn as a strip of track, using the lines painted on a velodrome. */
+.strip { position: relative; height: 62px; overflow: hidden; border-radius: 3px;
+  background:
+    linear-gradient(to bottom,
+      transparent 11px, var(--stayer) 11px 15px, transparent 15px 31px, var(--sprint) 31px 35px, transparent 35px 44px,
+      #0a0f14 44px 47px, var(--ink) 47px 49px, var(--azur) 49px),
+    repeating-linear-gradient(to bottom, var(--pine) 0 6px, #b88c5d 6px 7px); }
+#strip-ahead { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(16, 26, 35, .5); border-left: 3px solid var(--ink); }
+#strip-marks i { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2px; background: repeating-linear-gradient(45deg, var(--sprint) 0 4px, #fff 4px 7px); }
+.strip-scale { display: flex; justify-content: space-between; color: var(--quiet); font-size: 14px; margin: 4px 0 30px; }
+
+.stepper { display: flex; align-items: center; gap: 18px; margin: 14px 0 6px; }
+.stepper button { width: 54px; height: 54px; font-size: 28px; line-height: 1; padding: 0; }
+.stepper output { min-width: 150px; text-align: center; font-size: 52px; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+.stepper output small { font-size: 18px; color: var(--quiet); margin-left: 5px; }
+.segmented.wrap { flex-wrap: wrap; }
+.segmented { gap: 0; }
+.segmented button { border-radius: 0; margin-right: -1px; }
+.segmented button:first-child { border-radius: 4px 0 0 4px; }
+.segmented button:last-child { border-radius: 0 4px 4px 0; }
+.segmented button[aria-pressed="true"] { background: var(--ink); color: var(--venue); font-weight: 700; }
+.section { margin-top: 30px; }
+progress { width: 100%; height: 10px; accent-color: var(--azur); margin-bottom: 10px; }
+#test-text { color: var(--quiet); margin-top: 10px; }
+#test-text[data-outcome="passed"] { color: var(--good); }
+#test-text[data-outcome="inconclusive"], #test-text[data-outcome="failed"] { color: var(--warn); }
+input[type="range"] { width: 240px; accent-color: var(--azur); }
+.checks { list-style: none; padding: 0; margin: 14px 0 20px; }
+.checks li { position: relative; padding: 10px 0 10px 36px; border-top: 1px solid var(--edge); }
+.checks li::before { content: ""; position: absolute; left: 2px; top: 14px; width: 18px; height: 18px; border: 2px solid #6a8495; border-radius: 50%; }
+.checks li[data-done="true"]::before { content: "✓"; border-color: var(--good); background: var(--good); color: var(--venue); font-weight: 800; font-size: 13px; line-height: 14px; text-align: center; }
+.checks strong { display: block; }
+.checks span { color: var(--quiet); font-size: 14px; }
+
+
+/* Race setup */
+.setup { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+.setting { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--edge); }
+.setting > span:first-child { color: var(--quiet); }
+.setting output { grid-column: 2; color: var(--ink); font-weight: 600; font-size: 15px; }
+.setting input[type="range"] { width: 100%; }
+.setting .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+select { font: inherit; color: var(--ink); background: #101a23; border: 1px solid var(--edge); border-radius: 4px; padding: 6px 10px; }
+.gear-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.gear-figures div { border-top: 3px solid var(--pine); padding-top: 6px; }
+.gear-figures span { color: var(--quiet); font-size: 13px; display: block; min-height: 38px; }
+.gear-figures strong { font-size: 26px; font-weight: 700; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+#race-start { padding: 14px 34px; font-size: 19px; margin-top: 18px; }
+kbd { display: inline-block; min-width: 26px; text-align: center; padding: 1px 7px; border: 1px solid #6a8495; border-bottom-width: 3px; border-radius: 4px; font: 600 13px Velo, system-ui, sans-serif; color: var(--ink); background: #101a23; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 10px 0 0; align-items: center; }
+.keys dd { margin: 0; color: var(--quiet); }
+
+/* The race itself: full window, with a broadcast-style overlay. */
+body.racing { overflow: hidden; }
+#game { position: fixed; inset: 0; background: #000; z-index: 10; }
+#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
+.hud-card { background: rgba(10, 16, 22, .72); border-radius: 6px; padding: 10px 14px; backdrop-filter: blur(6px); }
+#hud-tl { top: 18px; left: 18px; }
+#hud-race { font-size: 13px; color: #cfe0ea; letter-spacing: .02em; }
+#hud-laps { font-size: 54px; font-weight: 800; font-stretch: 75%; line-height: 1; font-variant-numeric: tabular-nums; }
+#hud-laps-label { font-size: 14px; color: #cfe0ea; margin-left: 4px; }
+#update-bar { position: fixed; z-index: 1000; left: 50%; top: 10px; transform: translateX(-50%); background: #1d2a3a; color: #fff; padding: 8px 12px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.35); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+#update-bar[hidden] { display: none; }
+label.button { display: inline-block; cursor: pointer; padding: 4px 10px; border: 1px solid currentColor; border-radius: 6px; }
+#hud-sprint { color: var(--warn); font-weight: 700; font-size: 15px; min-height: 1px; }
+/* Derny race: how close you are to the roller (left = on it), and how well you are lined up behind the pilot. */
+#hud-derny { margin-top: 6px; display: grid; gap: 4px; width: 280px; font-size: 12px; }
+#hud-derny[hidden] { display: none; }
+#hud-derny .dg-row { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 6px; }
+#hud-derny .dg-label { opacity: .75; }
+#hud-derny .dg-bar { position: relative; height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; }
+#hud-derny .dg-zone { position: absolute; top: 0; bottom: 0; left: 0; width: 15%; background: rgba(80,220,120,.45); }
+#hud-derny .dg-bar:not(.dg-lat)::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; right: 0; background: rgba(230,80,60,.25); }
+#hud-derny .dg-lat .dg-zone { left: 37.5%; width: 25%; }
+#hud-derny .dg-bar b { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.6); }
+#hud-derny[data-hit="true"] .dg-bar:first-child b, #hud-derny b[data-bad="true"] { background: var(--sprint); }
+#hud-derny span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+#hud-tr { top: 18px; right: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+#hud-map { display: block; }
+#hud-leaders-card:has(#hud-leaders[hidden]) { display: none; }
+#hud-leaders { list-style: none; margin: 0; padding: 2px 2px; min-width: 230px; font-size: 14px; }
+#hud-leaders li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+#hud-leaders i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+#hud-leaders b { width: 48px; font-weight: 600; opacity: .8; }
+#hud-leaders span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud-leaders em { font-style: normal; white-space: nowrap; }
+#hud-leaders small { opacity: .65; }
+#hud-standings { list-style: none; margin: 0; padding: 0; min-width: 230px; font-size: 14px; }
+#hud-standings li { display: grid; grid-template-columns: 22px 6px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; }
+#hud-standings li[data-me="true"] { color: #ffb08f; font-weight: 700; }
+#hud-standings b { text-align: right; font-variant-numeric: tabular-nums; }
+#hud-standings i, #results-table i { display: inline-block; width: 6px; height: 16px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+#hud-standings em { font-style: normal; color: #cfe0ea; font-size: 13px; }
+#hud-bottom { left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 6px; align-items: stretch; }
+.metric { background: rgba(10, 16, 22, .72); padding: 8px 16px 10px; min-width: 104px; backdrop-filter: blur(6px); }
+.metric:first-child { border-radius: 6px 0 0 6px; } .metric:last-child { border-radius: 0 6px 6px 0; }
+.metric span { display: block; font-size: 12px; color: #cfe0ea; text-transform: uppercase; letter-spacing: .06em; }
+.metric strong { font-size: 40px; font-weight: 700; font-stretch: 75%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.metric small { font-size: 14px; color: #cfe0ea; margin-left: 3px; }
+.metric.power strong { color: #ffd23a; }
+#hud-reserve-track { width: 150px; height: 10px; background: rgba(255,255,255,.18); border-radius: 5px; margin-top: 9px; overflow: hidden; }
+#hud-reserve-bar { height: 100%; background: var(--good); border-radius: 5px; transition: width .2s; }
+#hud-reserve-bar[data-low="true"] { background: var(--sprint); }
+/* Riding on a trainer: your legs are the controls. No energy bar, no effort setting, no keyboard help
+   (the effort tile comes back only to warn that the trainer's signal is lost). */
+#game[data-trainer="true"] #hud-reserve-box,
+#game[data-trainer="true"] #hud-effort-box:not([data-alert="true"]),
+#game[data-trainer="true"] #hud-help,
+#game[data-trainer="true"] #hud-help-toggle,
+/* Only the race itself on screen: no gear, cadence or how-to-change guidance (your partner keeps his red arrow). */
+#game[data-trainer="true"] #hud-gear-box,
+#game[data-trainer="true"] #hud-cadence-box,
+#game[data-trainer="true"] #hud-change { display: none; }
+#hud-draft { font-size: 13px; margin-top: 6px; color: #cfe0ea; }
+#hud-draft[data-level="high"] { color: var(--good); }
+.sensor-settings { display: grid; gap: 8px; margin: 10px 0 4px; font-size: 14px; }
+.sensor-settings input { width: 6.5em; font: inherit; padding: 4px 6px; }
+.sensor-settings small { color: var(--quiet); }
+.track-blurb { margin: 6px 0 0; color: var(--quiet); font-size: 14px; max-width: 46ch; }
+.voice-status { margin: -4px 0 12px; }
+.voice-status[data-state="ready"] { color: #7fd99a; }
+.voice-status[data-state="failed"] { color: #f0b35a; }
+/* The mirror sits in the top-left corner, clear of the track ahead; the race card goes under it. */
+#hud-mirror { left: 18px; top: 18px; width: min(24vw, 360px); aspect-ratio: 4.2; border: 3px solid #0b1015; border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.18); }
+#hud-tl { top: calc(18px + min(24vw, 360px) / 4.2 + 10px); }
+#game[data-mirror="off"] #hud-tl { top: 18px; }
+#hud-change { left: 50%; transform: translateX(-50%); top: 18px; text-align: center; font-size: 17px; font-weight: 700; padding: 6px 16px; }
+#hud-change[data-tone="go"] { border-bottom: 3px solid var(--good); }
+#hud-change[data-tone="wait"] { border-bottom: 3px solid var(--warn); }
+#hud-change small { display: block; font-weight: 400; font-size: 13px; color: #cfe0ea; }
+#game[data-mirror="off"] #hud-mirror { display: none; }
+
+/* ---- Touch screens (phones, tablets): on-screen controls, a compact HUD, no page scroll or zoom. */
+#touch { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#touch button { pointer-events: auto; touch-action: none; border: 0; color: #fff; background: rgba(10,16,22,.55); backdrop-filter: blur(6px);
+  border-radius: 50%; font: 700 26px/1 system-ui, sans-serif; display: grid; place-items: center; padding: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); }
+#touch button small { display: block; font-size: 10px; font-weight: 600; letter-spacing: .02em; color: #cfe0ea; margin-top: 2px; }
+#touch button[data-on="true"] { background: rgba(40,170,110,.75); box-shadow: inset 0 0 0 2px #7fe0b0; }
+#touch button:active, #touch button[data-held="true"] { background: rgba(255,255,255,.35); }
+#touch .t-cluster { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-end; }
+#t-left { left: max(14px, env(safe-area-inset-left)); }
+#t-right { right: max(14px, env(safe-area-inset-right)); }
+#t-steer-l, #t-steer-r, #t-more, #t-less { width: 74px; height: 74px; font-size: 30px; }
+#touch #t-sprint { width: 74px; height: 74px; font-size: 15px; background: rgba(230,70,40,.6); }
+#touch #t-sprint:active, #touch #t-sprint[data-held="true"] { background: rgba(255,120,80,.85); }
+#touch #t-wheel, #touch #t-change { width: 74px; height: 74px; font-size: 15px; }
+#t-power { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#t-effort { font: 800 16px/1 system-ui, sans-serif; color: #ffd23a; text-shadow: 0 1px 3px #000; }
+#t-col { display: flex; flex-direction: column; gap: 10px; }
+#touch #t-tilt { width: 58px; height: 58px; font-size: 13px; }
+#t-top { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+#touch #t-top button { width: 44px; height: 44px; font-size: 14px; border-radius: 10px; }
+#t-rotate { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); background: rgba(10,16,22,.8); padding: 10px 16px; border-radius: 8px;
+  font: 600 15px/1.3 system-ui, sans-serif; text-align: center; display: none; }
+#game.touch { touch-action: none; }
+#game.touch #hud-br, #game.touch #hud-help, #game.touch #hud-map { display: none; }
+@media (orientation: portrait) { #game.touch #t-rotate { display: block; } }
+/* The HUD, smaller, along the top (the bottom is for your thumbs). */
+#game.touch #hud-bottom { top: max(8px, env(safe-area-inset-top)); bottom: auto; gap: 3px; }
+#game.touch .metric { min-width: 0; padding: 4px 9px 5px; }
+#game.touch .metric span { font-size: 9px; }
+#game.touch .metric strong { font-size: 20px; }
+#game.touch .metric small { font-size: 10px; }
+#game.touch #hud-bottom > .metric:nth-child(3), #game.touch #hud-bottom > .metric:nth-child(6), #game.touch #hud-bottom > .metric:nth-child(7) { display: none; }
+#game.touch #hud-reserve-track { width: 70px; height: 7px; margin-top: 5px; }
+#game.touch #hud-draft { display: none; }
+#game.touch #hud-mirror { left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); width: min(26vw, 240px); }
+#game.touch #hud-tl { left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + min(26vw, 240px) / 4.2 + 6px); padding: 5px 9px; }
+#game.touch[data-mirror="off"] #hud-tl { top: max(10px, env(safe-area-inset-top)); }
+#game.touch #hud-laps { font-size: 26px; }
+#game.touch #hud-race, #game.touch #hud-laps-label, #game.touch #hud-sprint { font-size: 11px; }
+#game.touch #hud-tr { top: calc(max(10px, env(safe-area-inset-top)) + 52px); right: max(10px, env(safe-area-inset-right)); }
+#game.touch #hud-tr .hud-card { padding: 5px 8px; }
+#game.touch #hud-standings, #game.touch #hud-leaders { min-width: 0; font-size: 11px; }
+#game.touch #hud-standings li:nth-child(n+5) { display: none; }
+#game.touch #hud-change { top: calc(max(8px, env(safe-area-inset-top)) + 56px); font-size: 13px; padding: 4px 10px; }
+#game.touch #hud-ticker { left: 50%; transform: translateX(-50%); bottom: 100px; font-size: 12px; }
+#game.touch #hud-ticker li { margin-inline: auto; }
+#game.touch #hud-banner { font-size: 26px; top: 30%; }
+@media (max-height: 420px) { #touch #t-steer-l, #touch #t-steer-r, #touch #t-more, #touch #t-less, #touch #t-sprint, #touch #t-wheel, #touch #t-change { width: 62px; height: 62px; } #touch #t-tilt { width: 50px; height: 50px; } }
+/* Portrait: smaller buttons so both thumbs' sets fit, and the figures below the top buttons. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #touch #t-steer-l, #touch #t-steer-r, #touch #t-more, #touch #t-less, #touch #t-sprint, #touch #t-wheel, #touch #t-change { width: 54px; height: 54px; font-size: 13px; }
+  #touch #t-steer-l, #touch #t-steer-r, #touch #t-more, #touch #t-less { font-size: 22px; }
+  #touch #t-tilt { width: 46px; height: 46px; font-size: 12px; }
+  #touch .t-cluster { gap: 8px; }
+  #game.touch #hud-bottom { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+  #game.touch #hud-tr { top: calc(max(10px, env(safe-area-inset-top)) + 104px); }
+}
+#hud-banner { left: 50%; top: 26%; transform: translateX(-50%); font-size: 42px; font-weight: 800; font-stretch: 80%; letter-spacing: .01em;
+  background: rgba(10,16,22,.65); padding: 8px 26px; border-radius: 6px; border-bottom: 4px solid var(--sprint); }
+#hud-ticker { bottom: 132px; left: 18px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+#hud-ticker li { background: rgba(10,16,22,.6); padding: 4px 10px; border-radius: 4px; margin-top: 4px; width: max-content; }
+#hud-br { right: 18px; bottom: 20px; text-align: right; font-size: 12px; color: #cfe0ea; }
+#hud-help-toggle { pointer-events: auto; font-size: 12px; padding: 3px 9px; background: rgba(10,16,22,.6); border-color: transparent; margin-top: 6px; }
+#hud-help { position: absolute; right: 18px; bottom: 74px; pointer-events: none; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 9, 13, .55); }
+.overlay .panel { min-width: 360px; max-width: 760px; width: 90%; max-height: 86vh; overflow: auto; }
+#results-table tr[data-me="true"] td { color: #ffb08f; }
+
+/* Six-day night: the programme builder */
+.sixday { background: #1b2935; border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; margin: 6px 0 14px; }
+.sd-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
+.sd-head b { display: block; font-size: 17px; } .sd-head small { color: var(--quiet); font-size: 13px; }
+#sd-total { white-space: nowrap; font-weight: 700; color: var(--azur); }
+#sd-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: none; }
+#sd-events li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 200px auto; gap: 10px; align-items: center; background: #223240; border-radius: 10px; padding: 8px 10px; margin: 0; }
+#sd-events .n { width: 24px; height: 24px; border-radius: 50%; background: #2f4555; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+#sd-events .what b { display: block; } #sd-events .what small { color: var(--quiet); font-size: 12px; }
+.who { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+.who[data-who="you"] { background: #173326; color: var(--good); }
+.who[data-who="pair"] { background: #18324a; color: #9fd3ff; }
+.who[data-who="partner"] { background: #2e2915; color: var(--warn); }
+#sd-events .len { display: flex; flex-direction: column; font-size: 12px; color: var(--quiet); }
+#sd-events .len input { width: 100%; }
+#sd-events .moves { display: flex; gap: 4px; }
+#sd-events .moves button { padding: 2px 8px; font-size: 13px; border-radius: 6px; }
+.sd-empty { color: var(--quiet); font-size: 14px; margin: 6px 0; }
+.sd-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 8px; font-size: 14px; color: var(--quiet); }
+.sd-add button { padding: 4px 10px; font-size: 14px; border-radius: 999px; }
+.sd-add button::before { content: "+ "; color: var(--azur); font-weight: 700; }
+.sd-tools button { font-size: 14px; padding: 5px 12px; }
+
+/* Six-day night: between events */
+.overlay .panel.sd-card { max-width: 980px; }
+.sd-kicker { color: var(--azur); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; margin: 0; }
+.sd-you { font-size: 20px; font-weight: 700; }
+.sd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+.sd-cols h3 { margin: 6px 0 0; font-size: 15px; color: var(--quiet); }
+.sd-table { margin-top: 6px; font-size: 14px; }
+.sd-table td, .sd-table th { padding: 5px 4px; }
+.sd-table tr[data-me="true"] td { color: #ffb08f; }
+.sd-table i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+.sd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sd-table small { color: var(--quiet); font-weight: 400; }
+.sd-warm { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 24px; align-items: center; background: #172430; border-radius: 12px; padding: 12px 18px; margin: 16px 0 12px; }
+.sd-clock b { display: block; font-size: 44px; line-height: 1; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+.sd-clock span, .sd-live span { font-size: 12px; color: var(--quiet); text-transform: uppercase; letter-spacing: .06em; }
+.sd-live { display: flex; gap: 18px; }
+.sd-live span { display: flex; flex-direction: column; }
+.sd-live b { font-size: 26px; color: var(--ink); font-weight: 700; font-stretch: 80%; text-transform: none; letter-spacing: 0; }
+.sd-next { color: var(--ink); font-weight: 600; }
+.sd-next small { display: block; color: var(--quiet); font-weight: 400; }
+.sd-sim { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-width: none; }
+.sd-sim li { margin: 0; font-size: 13px; background: #2a1d20; border: 1px solid #5a2c31; color: #ffb3b5; border-radius: 999px; padding: 2px 10px; }
+@media (max-width: 800px) { .sd-cols { grid-template-columns: minmax(0, 1fr); } #sd-events li { grid-template-columns: 26px minmax(0, 1fr); } }
+
+@media (max-width: 800px) {
+  .setup { grid-template-columns: minmax(0, 1fr); }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chips { margin-left: 0; }
+  .wrap { padding: 0 16px; }
+  .field { grid-template-columns: 130px minmax(0, 1fr) 30px; }
+}
+</style>
+</head>
+<body>
+<div id="update-bar" hidden role="status"><span id="update-text"></span> <button id="update-reload">Reload now</button> <button id="update-later">Later</button></div>
+<header>
+  <div class="wrap">
+    <h1 class="brand">Velodrome</h1>
+    <nav role="tablist">
+      <button id="tab-race" role="tab">Race</button>
+      <button id="tab-rider" role="tab">Rider</button>
+      <button id="tab-devices" role="tab">Devices</button>
+      <button id="tab-ride" role="tab">Test ride</button>
+    </nav>
+    <div class="chips">
+      <span id="chip-trainer">Trainer: <b id="chip-trainer-text"></b></span>
+      <span id="chip-hr">Heart rate: <b id="chip-hr-text"></b></span>
+      <span id="chip-controls" hidden>Controls: <b id="chip-controls-text"></b></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="screen-race" hidden>
+    <div class="setup">
+      <div>
+        <h2>Race</h2>
+        <p class="lead">Race AI riders built from your profile at three velodromes (a modern 250 m indoor track, Gent's 166 m Kuipke and the 450 m open-air track at Herne Hill) and on the streets of the Red Hook Crit in Brooklyn. Pair your trainer on the Devices tab and your own power drives your rider; without one, keys set your effort.</p>
+        <p class="alert" id="race-profile-missing" hidden>Save your rider profile first: the field is built from your FTP and weight.</p>
+        <div class="setting"><span>Track</span>
+          <div><div class="row segmented"><button id="track-standard">250 m indoor</button><button id="track-gent">Gent</button><button id="track-hernehill">Herne Hill</button><button id="track-redhook">Red Hook Crit</button></div>
+          <p class="track-blurb" id="track-blurb"></p></div></div>
+        <div class="setting"><span>Ride</span>
+          <div class="row segmented"><button id="mode-single">A single race</button><button id="mode-sixday">A six-day night</button></div></div>
+        <div id="single-rows">
+        <div class="setting"><span>Race</span>
+          <div class="row segmented"><button id="type-scratch">Scratch</button><button id="type-points">Points</button><button id="type-madison">Madison</button></div>
+          <span class="hint">Or one of the six-day events on its own:</span>
+          <div class="row segmented wrap" id="single-events"><button data-event="elimination">Elimination</button><button data-event="teamElim">Team elimination</button><button data-event="madison1">First Madison</button><button data-event="derny">Derny race</button><button data-event="ttt">Flying lap</button><button data-event="supersprint">Supersprint</button><button data-event="finale">Final Madison</button></div>
+          <small id="single-event-blurb" class="hint"></small></div>
+        <label class="setting" id="laps-row"><span>Distance</span><input type="range" id="set-laps" min="20" max="60" step="10"><output id="set-laps-out"></output></label>
+        <label class="setting" id="sprint-row"><span>Sprints</span><input type="range" id="set-sprints" min="5" max="20" step="1"><output id="set-sprints-out"></output></label>
+        </div>
+        <div id="sixday-rows" class="sixday" hidden>
+          <div class="sd-head"><div><b>Tonight's programme</b><small>One session, a warm-down between events, a six-day classification across them: laps gained, then points.</small></div><span id="sd-total"></span></div>
+          <ol id="sd-events"></ol>
+          <p class="sd-empty" id="sd-empty">No events yet: add some below, or load the one-hour evening.</p>
+          <div class="sd-add"><span>Add</span>
+            <button data-add="points">Points race</button><button data-add="elimination">Elimination</button><button data-add="teamElim">Team elimination</button><button data-add="madison1">First Madison</button><button data-add="derny">Derny</button><button data-add="ttt">Flying lap</button><button data-add="supersprint">Supersprint</button><button data-add="finale">Final Madison</button><button data-add="scratch">Scratch</button><button data-add="chase">Madison chase</button>
+          </div>
+          <div class="row sd-tools"><button id="sd-preset">Load the full six-day evening</button><button id="sd-preset-short">Load a one-hour evening</button><button id="sd-clear">Clear</button></div>
+          <label class="setting"><span>Warm-down</span><input type="range" id="sd-warm" min="0" max="10" step="1"><output id="sd-warm-out"></output></label>
+          <p class="alert" id="sd-street" hidden>A six-day night is on a velodrome: pick the 250 m track, Gent or Herne Hill.</p>
+        </div>
+        <label class="setting"><span>Field</span><input type="range" id="set-size" min="6" max="24" step="1"><output id="set-size-out"></output></label>
+        <div class="setting"><span>Computer riders</span>
+          <span class="row"><label><input type="radio" name="set-field" id="set-field-std" value="standard"> Standard field</label> <label><input type="radio" name="set-field" id="set-field-match" value="matched"> Matched to me</label></span>
+          <small id="set-field-out" class="hint"></small>
+          <span class="row"><button type="button" id="set-field-new">Set a new standard field from today</button></span>
+          <details id="history"><summary>Your results</summary><div id="history-list" class="hint"></div></details>
+          <span class="row"><button type="button" id="data-save">Save my data to a file</button> <label class="button">Load my data from a file<input type="file" id="data-load" accept="application/json,.json" hidden></label></span>
+          <small id="data-status" class="hint">Your profile, devices, settings, standard field and results stay in this browser, through every update. Save them to a file to keep a copy or move them to another computer.</small>
+        </div>
+        <div class="setting" id="set-strength"><span>Field strength</span>
+          <div class="pair"><input type="range" id="set-lo" min="80" max="110" step="1" aria-label="Weakest rider, percent of your FTP"><input type="range" id="set-hi" min="85" max="120" step="1" aria-label="Strongest rider, percent of your FTP"></div>
+          <output id="set-range-out"></output></div>
+        <label class="setting"><span>Aggression</span><input type="range" id="set-aggr" min="0" max="100" step="5"><output id="set-aggr-out"></output></label>
+        <label class="setting"><span>Pro speed</span><span class="row"><input type="checkbox" id="set-pro"> Race at six-day professional speed, everyone scaled up together</span><small id="set-pro-out" class="hint"></small></label>
+        <label class="setting"><span>Trainer resistance</span><span class="row"><input type="range" id="set-feel" min="80" max="200" step="5" aria-label="Trainer resistance, percent"></span><small id="set-feel-out" class="hint"></small></label>
+        <label class="setting"><span>Ride for me</span><span class="row"><input type="checkbox" id="set-auto"> Let the computer ride your bike, to watch a race</span></label>
+        <label class="setting"><span>Graphics</span><select id="set-quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (no bloom or shadows)</option></select></label>
+        <label class="setting"><span>Announcer</span><select id="set-voice"><option value="natural">Natural voice</option><option value="classic">Classic (robot) voice</option><option value="off">Off</option></select></label>
+        <p class="track-blurb voice-status" id="voice-status" hidden></p>
+        <p class="track-blurb" id="race-devices"></p>
+        <button class="main" id="race-start">Start race</button>
+      </div>
+      <div>
+        <div class="panel">
+          <h2>Your gear</h2>
+          <p class="lead">Fixed for the whole race. A big gear is fast but slow to wind up; a small one spins out in the sprint.</p>
+          <div class="row">
+            <label>Chainring <select id="set-ring"><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option><option value="60">60</option></select></label>
+            <label>Sprocket <select id="set-sprocket"><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option></select></label>
+          </div>
+          <div class="gear-figures" id="gear-figures"></div>
+        </div>
+        <div class="panel section">
+          <h2>Keys</h2>
+          <dl class="keys">
+            <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer down and up the track</dd>
+            <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>More or less effort (no trainer paired)</dd>
+            <dt><kbd>Space</kbd></dt><dd>Hold to sprint (no trainer paired)</dd>
+            <dt><kbd>F</kbd></dt><dd>Follow wheels on or off</dd>
+            <dt><kbd>C</kbd> <kbd>V</kbd></dt><dd>Change camera (chase, TV, helmet, first person), hold to look back</dd>
+            <dt><kbd>L</kbd></dt><dd>Show the leaders: arrows over the front rider, the most points and the most laps gained, and how far they are from you</dd>
+            <dt><kbd>R</kbd></dt><dd>Mirror on or off</dd>
+            <dt><kbd>←</kbd> <kbd>↓</kbd></dt><dd>Madison: you steer all the time, resting too. Ride down for your change, back up to rest</dd>
+            <dt><kbd>P</kbd></dt><dd>Pause</dd>
+            <dt>Zwift Ride</dt><dd>Paddles steer (and brake the other way), LB/RB sprint, A start and pause, Y camera, Z leaders, B look back. Pair it and try it on the Devices tab</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-rider" hidden>
+    <div class="columns">
+      <form id="profile-form" novalidate>
+        <h2>Your rider profile</h2>
+        <p class="lead">AI riders will be set against these numbers. FTP and body weight are needed; leave the rest empty to use estimates.</p>
+        <label class="field">Your name <input type="text" id="in-name" autocomplete="name"> <span></span><small class="error"></small></label>
+        <label class="field">FTP <input type="text" inputmode="numeric" id="in-ftp"> <span>W</span><small class="error" id="err-ftp"></small></label>
+        <label class="field">Body weight <input type="text" inputmode="decimal" id="in-weight"> <span>kg</span><small class="error" id="err-weight"></small></label>
+        <label class="field">Height <input type="text" inputmode="numeric" id="in-height"> <span>cm</span><small class="error" id="err-height"></small></label>
+        <fieldset>
+          <legend>Best efforts</legend>
+          <label class="field">Best 5 seconds <input type="text" inputmode="numeric" id="in-p5s"> <span>W</span><small class="error" id="err-p5s"></small></label>
+          <label class="field">Best 30 seconds <input type="text" inputmode="numeric" id="in-p30s"> <span>W</span><small class="error" id="err-p30s"></small></label>
+          <label class="field">Best 5 minutes <input type="text" inputmode="numeric" id="in-p5m"> <span>W</span><small class="error" id="err-p5m"></small></label>
+        </fieldset>
+        <div class="row"><button class="main" type="submit">Save profile</button><span id="save-status" role="status"></span></div>
+      </form>
+      <div class="panel">
+        <p id="summary-empty">Your power to weight appears here once you save.</p>
+        <div id="summary">
+          <div class="big"><span id="wkg"></span><small>W/kg at FTP</small></div>
+          <table><tbody id="summary-rows"></tbody></table>
+          <div id="warnings"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-devices" hidden>
+    <div class="alert" id="no-bluetooth" hidden>This browser has no Bluetooth. Open this file in Google Chrome. You can still use the simulators here.</div>
+    <div class="dev-head">
+      <div>
+        <h2>Devices</h2>
+        <p class="lead">Pair your trainer, heart rate strap and Zwift Ride controls. Chrome asks you to pick each one every time you open the page.</p>
+      </div>
+      <div class="bt-pill" id="bt-state" data-tone="off"><span class="bt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="bt-state-text">Checking Bluetooth</span></div>
+    </div>
+
+    <div class="dev-grid">
+      <article class="card device" id="card-trainer">
+        <header class="card-head">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="2.2" fill="currentColor"/><path d="M12 5.5V3M7 21h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div class="card-title"><h3>Smart trainer</h3><div class="name" id="trainer-name"></div></div>
+          <span class="pill status" id="trainer-status" role="status"></span>
+        </header>
+        <div class="tiles">
+          <div class="tile"><b id="trainer-power">--</b><span>watts</span></div>
+          <div class="tile"><b id="trainer-cadence">--</b><span>rpm</span></div>
+          <div class="tile"><b id="trainer-speed">--</b><span>km/h</span></div>
+        </div>
+        <div class="live" id="trainer-live" hidden></div>
+        <div class="card-actions">
+          <div class="row" id="trainer-connect">
+            <button class="main" id="trainer-choose">Choose trainer</button>
+            <button id="trainer-simulate">Simulate</button>
+          </div>
+          <button id="trainer-disconnect">Disconnect</button>
+        </div>
+        <p class="error" id="trainer-error" role="alert"></p>
+      </article>
+
+      <article class="card device" id="card-hr">
+        <header class="card-head">
+          <span class="icon heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 12h3l1.4-2.4 2.2 4.6L14 12h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="card-title"><h3>Heart rate strap</h3><div class="name" id="hr-name"></div></div>
+          <span class="pill status" id="hr-status" role="status"></span>
+        </header>
+        <div class="tiles">
+          <div class="tile wide"><b id="hr-bpm">--</b><span>beats per minute</span></div>
+        </div>
+        <div class="live" id="hr-live" hidden></div>
+        <div class="card-actions">
+          <div class="row" id="hr-connect">
+            <button class="main" id="hr-choose">Choose strap</button>
+            <button id="hr-simulate">Simulate</button>
+          </div>
+          <button id="hr-disconnect">Disconnect</button>
+        </div>
+        <p class="error" id="hr-error" role="alert"></p>
+      </article>
+
+      <article class="card device" id="card-controls">
+        <header class="card-head">
+          <span class="icon pad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c0-1.7 1.3-3 3-3h3l1 2h4l1-2h3c1.7 0 3 1.3 3 3v4.5c0 2.5-1.4 4.5-3.2 4.5-1.4 0-2.2-1-2.8-2.4H9c-.6 1.4-1.4 2.4-2.8 2.4C4.4 18 3 16 3 13.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 10.2v3M5.5 11.7h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="10.6" r="1" fill="currentColor"/><circle cx="17.8" cy="12.6" r="1" fill="currentColor"/></svg></span>
+          <div class="card-title"><h3>Zwift Ride controls</h3><div class="name" id="controls-name"></div></div>
+          <span class="pill status" id="controls-status" role="status"></span>
+        </header>
+        <div class="tiles">
+          <div class="tile"><b id="controls-battery">--</b><span>battery</span></div>
+          <div class="tile wide2"><b id="controls-last">--</b><span>last button</span></div>
+        </div>
+        <div class="card-actions">
+          <div class="row" id="controls-connect">
+            <button class="main" id="controls-choose">Choose controls</button>
+          </div>
+          <button id="controls-disconnect">Disconnect</button>
+        </div>
+        <p class="error" id="controls-error" role="alert"></p>
+        <p class="hint">Pick <b>Zwift SF2</b> or <b>Zwift Ride</b>: the left controller. It passes on the right one's buttons.</p>
+      </article>
+
+      <article class="card device" id="card-sensor">
+        <header class="card-head">
+          <span class="icon sensor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 12l4.5-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M7 16.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></svg></span>
+          <div class="card-title"><h3>Speed and cadence sensors</h3><div class="name" id="sensor-name"></div></div>
+          <span class="pill status" id="sensor-status" role="status"></span>
+        </header>
+        <div class="tiles">
+          <div class="tile"><b id="sensor-speed">--</b><span>km/h</span></div>
+          <div class="tile"><b id="sensor-cadence">--</b><span>rpm</span></div>
+          <div class="tile"><b id="sensor-power">--</b><span>W estimated</span></div>
+        </div>
+        <div class="card-actions">
+          <div class="row" id="sensor-connect">
+            <button class="main" id="sensor-choose">Choose sensor</button>
+          </div>
+          <button id="sensor-disconnect">Disconnect</button>
+        </div>
+        <p class="error" id="sensor-error" role="alert"></p>
+        <div class="sensor-settings">
+          <label>Wheel size <input type="number" id="sensor-wheel" min="1000" max="2400" step="1" inputmode="numeric"> mm round <small>(700×25c: 2105, 700×28c: 2136, 700×23c: 2096)</small></label>
+          <label>Estimated power <input type="number" id="sensor-scale" min="30" max="200" step="5" inputmode="numeric"> % of a Kurt Kinetic fluid trainer</label>
+        </div>
+        <p class="hint" id="sensor-role"></p>
+        <p class="hint">A Garmin speed sensor and cadence sensor are two devices: choose one, then <b>Add another sensor</b> for the other. Spin the wheel or cranks first to wake them. A sensor paired to a Garmin computer over Bluetooth can't connect here too: pair it to the computer over ANT+ instead.</p>
+      </article>
+    </div>
+
+    <article class="card pad-card" id="pad-card">
+      <header class="card-head">
+        <div class="card-title"><h3>Controls test</h3><div class="name">Press any button or move a paddle: it lights up here, and shows what it does in a race.</div></div>
+        <label class="switch"><input type="checkbox" id="paddle-swap"><span></span> Swap paddle steer and brake</label>
+      </header>
+      <div class="pad">
+        <div class="half">
+          <div class="paddle"><span>ZL</span><div class="bar"><i id="paddle-left"></i></div><em id="paddle-left-text">0</em></div>
+          <div class="cluster dpad">
+            <button class="key" data-btn="up" tabindex="-1">▲</button>
+            <button class="key" data-btn="left" tabindex="-1">◀</button>
+            <button class="key" data-btn="right" tabindex="-1">▶</button>
+            <button class="key" data-btn="down" tabindex="-1">▼</button>
+          </div>
+          <div class="side">
+            <button class="key small" data-btn="shiftUpLeft" tabindex="-1">+</button>
+            <button class="key small" data-btn="shiftDownLeft" tabindex="-1">−</button>
+            <button class="key small wide" data-btn="dropLeft" tabindex="-1">LB</button>
+          </div>
+        </div>
+        <div class="half">
+          <div class="side">
+            <button class="key small" data-btn="shiftUpRight" tabindex="-1">+</button>
+            <button class="key small" data-btn="shiftDownRight" tabindex="-1">−</button>
+            <button class="key small wide" data-btn="dropRight" tabindex="-1">RB</button>
+          </div>
+          <div class="cluster abyz">
+            <button class="key y" data-btn="y" tabindex="-1">Y</button>
+            <button class="key z" data-btn="z" tabindex="-1">Z</button>
+            <button class="key a" data-btn="a" tabindex="-1">A</button>
+            <button class="key b" data-btn="b" tabindex="-1">B</button>
+          </div>
+          <div class="paddle"><span>ZR</span><div class="bar"><i id="paddle-right"></i></div><em id="paddle-right-text">0</em></div>
+        </div>
+      </div>
+      <dl class="mapping" id="pad-mapping">
+        <dt>ZL / ZR paddles</dt><dd>Steer down / up the track; the other way brakes</dd>
+        <dt>◀ ▼ / ▶ ▲</dt><dd>Steer down / up (Madison: ride down for your change)</dd>
+        <dt>LB / RB</dt><dd>Hold to sprint</dd>
+        <dt>Right + / −</dt><dd>More / less effort (no trainer)</dd>
+        <dt>Left +</dt><dd>Follow wheels on or off</dd>
+        <dt>Left −</dt><dd>Mirror on or off</dd>
+        <dt>A</dt><dd>Start the race, pause and resume</dd>
+        <dt>B</dt><dd>Hold to look back</dd>
+        <dt>Y</dt><dd>Change camera</dd>
+        <dt>Z</dt><dd>Show the leaders</dd>
+      </dl>
+    </article>
+
+    <div class="dev-grid two">
+      <article class="card" id="check-card">
+        <header class="card-head">
+          <span class="icon bt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="card-title"><h3>Bluetooth check</h3><div class="name">Away from the trainer? Test with any Bluetooth device nearby: the strap, the Zwift Ride, even headphones. It connects, reads what it can, and lets go.</div></div>
+        </header>
+        <ol class="steps" id="check-steps">
+          <li data-step="browser" data-state="waiting"><i></i><div><b>Chrome can use Bluetooth</b><span></span></div></li>
+          <li data-step="adapter" data-state="waiting"><i></i><div><b>Bluetooth is switched on</b><span></span></div></li>
+          <li data-step="pick" data-state="waiting"><i></i><div><b>A device is found</b><span></span></div></li>
+          <li data-step="connect" data-state="waiting"><i></i><div><b>It connects</b><span></span></div></li>
+          <li data-step="services" data-state="waiting"><i></i><div><b>Its services can be read</b><span></span></div></li>
+          <li data-step="details" data-state="waiting"><i></i><div><b>Its details can be read</b><span></span></div></li>
+        </ol>
+        <div class="chips-list" id="check-services"></div>
+        <div class="card-actions"><button class="main" id="check-run">Run Bluetooth check</button><span class="verdict" id="check-verdict"></span></div>
+      </article>
+
+      <article class="card tips">
+        <header class="card-head"><div class="card-title"><h3>Before you pair</h3></div></header>
+        <ul>
+          <li>Quit Zwift and Zwift Companion, and anything else that connects to the trainer or the Zwift Ride.</li>
+          <li>Plug in the KICKR Core 2 and turn the pedals to wake it.</li>
+          <li>Press any button on the Zwift Ride to wake it.</li>
+          <li>Wet the HRM-Pro electrodes and put the strap on. It stays asleep until worn.</li>
+          <li>Pair your Edge 530 with the strap over ANT+, which leaves both Bluetooth connections free.</li>
+          <li>On a Mac, Chrome needs Bluetooth allowed in System Settings, Privacy &amp; Security, Bluetooth.</li>
+          <li>On Windows 10 or 11, turn Bluetooth on in Settings, Bluetooth &amp; devices. Don't pair anything in Windows itself: Chrome finds it when you press Choose.</li>
+        </ul>
+      </article>
+    </div>
+
+    <article class="card log-card">
+      <header class="card-head">
+        <div class="card-title"><h3>Activity</h3><div class="name">What has connected, dropped out and come back, newest first.</div></div>
+        <button id="report-devices">Download test report</button>
+      </header>
+      <ol class="activity" id="log"></ol>
+    </article>
+  </section>
+
+  <section id="screen-ride" hidden>
+    <div class="ride-top">
+      <div>
+        <h2 id="headline" role="status"></h2>
+        <p id="headline-help"></p>
+      </div>
+      <div class="row">
+        <button class="main" id="start">Start ride</button>
+        <button class="main" id="pause">Pause</button>
+        <button id="end">End ride</button>
+      </div>
+    </div>
+    <div class="numbers">
+      <div><span>Power, W</span><strong id="power"></strong></div>
+      <div><span>Cadence, rpm</span><strong id="cadence"></strong></div>
+      <div><span>Heart rate, bpm</span><strong id="heart"></strong></div>
+      <div><span>Ride time</span><strong id="time"></strong></div>
+    </div>
+    <div class="strip" aria-hidden="true"><div id="strip-marks"></div><div id="strip-ahead"></div></div>
+    <div class="strip-scale"><span>00:00</span><span id="dropout-summary"></span><span id="strip-end"></span></div>
+
+    <div class="columns">
+      <div>
+        <h2>Resistance</h2>
+        <div class="row segmented" role="group" aria-label="Resistance type">
+          <button id="mode-grade">Gradient</button><button id="mode-level">Level</button><button id="mode-power">Target power</button>
+        </div>
+        <div class="stepper">
+          <button id="less" aria-label="Less resistance">−</button>
+          <output><span id="target"></span><small id="target-unit"></small></output>
+          <button id="more" aria-label="More resistance">+</button>
+        </div>
+        <p class="note" id="resistance-note" role="status"></p>
+        <div class="section">
+          <h2>Resistance test</h2>
+          <progress id="test-progress" max="1" value="0"></progress>
+          <div class="row"><button id="test-start">Run resistance test</button><button id="test-stop">Stop test</button></div>
+          <p id="test-text" role="status"></p>
+        </div>
+        <div class="section panel" id="simulator">
+          <h2>Simulated rider</h2>
+          <div id="sim-trainer">
+            <label class="row">Cadence <input type="range" id="sim-cadence" min="0" max="130" value="90"> <span id="sim-cadence-value">90 rpm</span></label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button id="drop-trainer">Drop trainer signal</button>
+            <button id="drop-hr">Drop heart rate signal</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>Milestone 1 checks</h2>
+        <ul class="checks">
+          <li id="check-profile"><strong>Profile saves and reloads</strong><span id="check-profile-detail"></span></li>
+          <li id="check-ride"><strong>20-minute ride with no unrecovered dropout</strong><span id="check-ride-detail"></span></li>
+          <li id="check-resistance"><strong>Resistance responds</strong><span id="check-resistance-detail"></span></li>
+        </ul>
+        <button id="report">Download test report</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="game" hidden>
+  <canvas id="game-canvas"></canvas>
+  <div class="hud hud-card" id="hud-tl">
+    <div id="hud-race"></div>
+    <div><span id="hud-laps"></span><span id="hud-laps-label"></span></div>
+    <div id="hud-sprint"></div>
+    <div id="hud-derny" hidden aria-label="Gap to the derny's roller">
+      <div class="dg-row"><span class="dg-label">Roller</span><div class="dg-bar"><i class="dg-zone"></i><b id="dg-gap"></b></div><span id="dg-gap-text"></span></div>
+      <div class="dg-row"><span class="dg-label">Line</span><div class="dg-bar dg-lat"><i class="dg-zone"></i><b id="dg-lat"></b></div><span id="dg-shelter"></span></div>
+    </div>
+  </div>
+  <div class="hud" id="hud-tr">
+    <div class="hud-card"><canvas id="hud-map" width="230" height="130"></canvas></div>
+    <div class="hud-card" id="hud-leaders-card"><ol id="hud-leaders" hidden></ol></div>
+    <div class="hud-card"><ol id="hud-standings"></ol></div>
+  </div>
+  <div class="hud" id="hud-mirror"></div>
+  <div class="hud hud-card" id="hud-change" hidden></div>
+  <div class="hud" id="hud-banner" hidden></div>
+  <ul class="hud" id="hud-ticker"></ul>
+  <div class="hud" id="hud-bottom">
+    <div class="metric"><span>Position</span><strong id="hud-position"></strong></div>
+    <div class="metric power"><span>Power</span><strong id="hud-power"></strong><small>W</small></div>
+    <div class="metric" id="hud-cadence-box"><span>Cadence</span><strong id="hud-cadence"></strong><small>rpm</small></div>
+    <div class="metric" id="hud-hr-box" hidden><span>Heart rate</span><strong id="hud-hr"></strong><small>bpm</small></div>
+    <div class="metric"><span>Speed</span><strong id="hud-speed"></strong><small>km/h</small></div>
+    <div class="metric" id="hud-gear-box"><span>Gear</span><strong id="hud-gear"></strong></div>
+    <div class="metric"><span>Time</span><strong id="hud-time"></strong></div>
+    <div class="metric" id="hud-effort-box"><span>Effort</span><strong id="hud-effort" style="font-size:24px;display:block;margin-top:8px"></strong></div>
+    <div class="metric" id="hud-reserve-box"><span>Reserve <b id="hud-reserve"></b></span><div id="hud-reserve-track"><div id="hud-reserve-bar"></div></div><div id="hud-draft"></div></div>
+  </div>
+  <div class="hud hud-card" id="hud-help" hidden>
+    <dl class="keys">
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer down / up</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>More / less power (off the wheel)</dd>
+      <dt><kbd>Space</kbd></dt><dd>Sprint</dd>
+      <dt><kbd>F</kbd></dt><dd>Match the rider in front (follow his wheel)</dd>
+      <dt><kbd>C</kbd> <kbd>V</kbd></dt><dd>Camera, look back</dd>
+      <dt><kbd>L</kbd></dt><dd>Leaders</dd>
+      <dt>Zwift Ride</dt><dd>Paddles steer, LB/RB sprint, A pause, Y camera, Z leaders, B look back, right +/− effort</dd>
+      <dt><kbd>R</kbd></dt><dd>Mirror</dd>
+      <dt><kbd>←</kbd></dt><dd>Madison: ride down for your change, <kbd>→</kbd> up to rest</dd>
+      <dt><kbd>O</kbd></dt><dd>Orbit the hall</dd>
+      <dt><kbd>M</kbd></dt><dd>Sound</dd>
+      <dt><kbd>P</kbd></dt><dd>Pause</dd>
+    </dl>
+  </div>
+  <div class="hud" id="hud-br"><span id="hud-fps"></span><br><button id="hud-help-toggle">Keys (H)</button></div>
+  <!-- Touch controls: left thumb steers (or tilt the phone), right thumb sets the power. -->
+  <div id="touch" hidden>
+    <div class="t-cluster" id="t-left">
+      <button id="t-steer-l" aria-label="Steer down the track">◀</button>
+      <button id="t-steer-r" aria-label="Steer up the track">▶</button>
+      <div id="t-col"><button id="t-tilt" aria-label="Steer by tilting">Tilt</button><button id="t-change" hidden>Change<small>ride down</small></button></div>
+    </div>
+    <div class="t-cluster" id="t-right">
+      <div id="t-col2" style="display:flex;flex-direction:column;gap:10px"><button id="t-wheel" aria-label="Match the speed of the rider in front">Wheel<small>match</small></button><button id="t-sprint">Sprint</button></div>
+      <div id="t-power"><button id="t-more" aria-label="More power">▲</button><span id="t-effort"></span><button id="t-less" aria-label="Less power">▼</button></div>
+    </div>
+    <div id="t-top"><button id="t-cam" aria-label="Change camera">Cam</button><button id="t-mirror" aria-label="Mirror on or off">Mir</button><button id="t-pause" aria-label="Pause">II</button></div>
+    <div id="t-rotate">Turn your phone sideways to race</div>
+  </div>
+  <div class="overlay" id="pause-menu" hidden>
+    <div class="panel"><h2>Paused</h2><p class="lead">The race is stopped. Press P or Esc to carry on.</p>
+      <div class="row"><button class="main" id="pause-resume">Resume</button><button id="pause-restart">Restart race</button><button id="pause-quit">Leave race</button></div></div>
+  </div>
+  <div class="overlay" id="sd-break" hidden>
+    <div class="panel sd-card">
+      <p class="sd-kicker" id="sd-kicker"></p>
+      <h2 id="sd-title"></h2>
+      <p class="sd-you" id="sd-you"></p>
+      <ol class="sd-sim" id="sd-sim" hidden></ol>
+      <div class="sd-cols">
+        <div><h3 id="sd-result-title">Result</h3><table class="sd-table" id="sd-result"></table></div>
+        <div><h3>Six-day classification</h3><table class="sd-table" id="sd-overall"></table></div>
+      </div>
+      <div class="sd-warm" id="sd-warm-box">
+        <div class="sd-clock"><b id="sd-count">0:00</b><span id="sd-count-label">warm-down</span></div>
+        <div class="sd-live"><span><b id="sd-power">--</b>watts</span><span><b id="sd-cad">--</b>rpm</span><span><b id="sd-hr">--</b>bpm</span></div>
+        <div class="sd-next" id="sd-next"></div>
+      </div>
+      <p class="lead" id="sd-saved"></p>
+      <div class="row"><button class="main" id="sd-go">Start next event now</button><button id="sd-save" hidden>Save ride file</button><button id="sd-end">End the evening</button></div>
+    </div>
+  </div>
+  <div class="overlay" id="results" hidden>
+    <div class="panel"><h2 id="results-title"></h2><p id="results-you" style="font-size:22px;font-weight:700"></p><p class="lead" id="results-fps"></p>
+      <table id="results-table"></table>
+      <p class="lead" id="results-saved"></p>
+      <div class="row" style="margin-top:18px"><button class="main" id="results-again">Race again</button><button id="results-save">Save ride file</button><button id="results-back">Back to setup</button></div></div>
+  </div>
+</div>
+<script>
+/*SCRIPT*/
+</script>
+<script type="text/plain" id="tts-worker">/*TTSWORKER*/</script>
+<script type="text/plain" id="voice-worker">/*VOICEWORKER*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>

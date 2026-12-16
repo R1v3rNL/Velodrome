@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "strict": true,
+    "noImplicitOverride": true,
+    "rootDir": "src",
+    "outDir": "build",
+    "types": []
+  },
+  "include": ["src/*.ts"]
+}

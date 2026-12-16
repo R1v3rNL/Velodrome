@@ -1,0 +1,8 @@
+# Netlify builds the game from this repository on every push to main and publishes site/:
+# index.html (the game), version.json (which the game reads to offer the update) and _headers.
+[build]
+  command = "npm ci && node build.mjs"
+  publish = "site"
+
+[build.environment]
+  NODE_VERSION = "22"
