@@ -1,4 +1,4 @@
-# Velodrome, version 0.44: ready to go online
+# Velodrome, version 0.45: a team elimination that stays together
 
 A 3D velodrome game with AI riders built from your profile. You can ride scratch races, points races and the Madison, on three tracks: a modern 250 m indoor track, 't Kuipke in Gent and Herne Hill in London. The trainer pairing and test ride from milestone 1 are still on their own tabs.
 
@@ -67,6 +67,13 @@ The game can be served from a website, so other people play it at an address ins
   game runs with the keyboard or touch controls.
 
 ## What's in this version
+
+New in 0.45:
+
+- **Team elimination: no attacks.** The bunch rides together, hand slings as usual, and the race is
+  about not being the last team over the line on the elimination laps: the riders at the back fight
+  their way up in the lap before the line. In tests the biggest group held 89% of the riders in the
+  race (a madison: 55%).
 
 New in 0.44:
 

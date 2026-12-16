@@ -412,6 +412,7 @@ test('team elimination: a team out every 5 laps until two are left, who sprint i
   const lastOut = race.teamsOut[n - 3];
   assert.equal(st[2].rider.spec.id === lastOut || st[2].partner?.spec.id === lastOut, true);
   assert.ok(race.events.filter(e => e.kind === 'change').length > 20, 'changes as usual');
+  assert.equal(race.events.filter(e => e.kind === 'attack').length, 0, 'no attacks: the bunch stays together');
 });
 
 test('six-day programme: every event runs, top six score 20-12-10-8-6-4, the Golden Sprint gives 10 more', () => {

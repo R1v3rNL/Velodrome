@@ -818,6 +818,9 @@ export class Race {
   }
 
   private startAttack(r: Rider, effort: number, seconds: number, text: string): void {
+    // Team elimination: nobody attacks. The bunch rides together and the race is about not being the
+    // last team over the line on the elimination laps (see control: the fight at the back).
+    if (this.teamElim) return;
     r.mode = 'attack';
     r.modeTarget = r.cp * effort;
     r.modeUntil = this.t + seconds;
