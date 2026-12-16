@@ -1,1 +1,1 @@
-Team elimination: the bunch stays together, no attacks
+Cleaner race screen: fewer instructions

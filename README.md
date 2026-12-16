@@ -1,4 +1,4 @@
-# Velodrome, version 0.45: a team elimination that stays together
+# Velodrome, version 0.45.1: a cleaner race screen
 
 A 3D velodrome game with AI riders built from your profile. You can ride scratch races, points races and the Madison, on three tracks: a modern 250 m indoor track, 't Kuipke in Gent and Herne Hill in London. The trainer pairing and test ride from milestone 1 are still on their own tabs.
 
@@ -67,6 +67,13 @@ The game can be served from a website, so other people play it at an address ins
   game runs with the keyboard or touch controls.
 
 ## What's in this version
+
+New in 0.45.1:
+
+- **Fewer words on the race screen.** "On a wheel" is now "Follow"; "In the race" is "Racing";
+  "Relieved: ride up the track to rest" is "Resting". Gone: "partner reads your pace" and the
+  Q/A key hints (your call to your partner shows only when you make one), "Partner will drop in
+  when you come round", "Your partner comes down on your right", and every steering instruction.
 
 New in 0.45:
 

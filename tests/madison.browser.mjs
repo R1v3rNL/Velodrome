@@ -41,6 +41,7 @@ assert.ok(found, 'partner comes in for a change');
 await page.evaluate(() => { const r = window.veloGame.race; r.realStep = r.step; r.step = () => {}; });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${shots}/m1-change-outline.png` });
+await page.waitForFunction(() => document.getElementById('hud-change').textContent.length > 0, null, { timeout: 30000 });
 assert.match(await page.textContent('#hud-change'), /Change|Hold steady/);
 
 // Now rest: wait until you are rolling round the top with your partner coming up behind.

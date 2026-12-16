@@ -1132,9 +1132,10 @@ class Game {
         : nextSprint !== null && race.started ? (nextSprint <= 1 ? 'Sprint this lap' : `Sprint in ${nextSprint} laps`) : '';
       // Madison: what your partner has been told for his next turn.
       if (race.madison && race.started) {
-        const call = race.teamCall === 'hard' ? 'partner: go hard' : race.teamCall === 'easy' ? 'partner: easy' : 'partner: reads your pace';
+        // (Only when you have told him something: no standing text, no key instructions.)
+        const call = race.teamCall === 'hard' ? 'partner: go hard' : race.teamCall === 'easy' ? 'partner: easy' : '';
         const txt = $('hud-sprint').textContent;
-        $('hud-sprint').textContent = (txt ? txt + ' · ' : '') + call + (this.onTrainer ? '' : ' (Q/right brake hard, A/left brake easy)');
+        if (call) $('hud-sprint').textContent = (txt ? txt + ' · ' : '') + call;
       }
     }
     const nextSprint = race.nextSprintIn();
@@ -1154,7 +1155,7 @@ class Game {
     $('hud-gear').textContent = `${me.spec.ring}×${me.spec.sprocket}`;
     $('hud-effort').textContent = this.onTrainer && me === race.player
       ? (this.trainerLostAt ? 'No signal' : this.brake > 0.05 ? `Braking ${Math.round(this.brake * 100)}%` : `${Math.round(this.powerAvg * this.scale / me.spec.ftp * 100)}% FTP`)
-      : me.role === 'resting' ? 'Resting' : race.player ? (this.keys.has(' ') ? 'Sprint' : this.follow && me.gap < 20 ? 'On a wheel' : `${Math.round(this.effort * 100)}% FTP`) : 'Computer';
+      : me.role === 'resting' ? 'Resting' : race.player ? (this.keys.has(' ') ? 'Sprint' : this.follow && me.gap < 20 ? 'Follow' : `${Math.round(this.effort * 100)}% FTP`) : 'Computer';
     const trainerMode = this.onTrainer && me === race.player;
     $('game').dataset.trainer = String(trainerMode);
     if (this.scene) this.scene.guides = !trainerMode;
@@ -1253,33 +1254,27 @@ class Game {
       if (rest.phase === 'drop' && rest.armed) {
         // Riding it yourself.
         const m2 = Math.round(rest.behind);
-        text = m2 > 0 ? `Partner ${m2} m behind · ride down to the right of their line` : m2 > -2 ? 'Take the hand!' : 'Missed: ride on, or climb back up to rest';
-        sub = 'W/S power · ←/→ steer · your partner moves up to meet you if you stay a bit high';
+        text = m2 > 0 ? `Partner ${m2} m behind` : m2 > -2 ? 'Take the hand!' : 'Missed';
         tone = m2 > -2 && m2 < 20 ? 'go' : 'wait';
       } else if (rest.phase === 'drop') { text = 'Dropping in for the change'; tone = 'go'; }
       else if (rest.phase === 'out' || (you && me.lat < 4.0 && !(m > 4 && m < 25))) {
         // You steer yourself while resting too: nothing carries you up the track.
-        text = rest.phase === 'out' ? 'Relieved: ride up the track to rest' : 'Resting: ride up out of the race';
-        sub = you ? 'Steer up (→ or ↑) to the top, easy on the power' : '';
+        text = 'Resting';
       }
       else if (!rest.ready) { text = 'Resting'; sub = `Partner ${m > 0 ? m + ' m behind' : 'ahead'}, not ready to hand over yet`; }
       else if (m > 4 && m < 120) {
         // You ride down yourself: about 15 m is the moment to go.
         text = m <= 18 ? `Go now! Partner ${m} m behind` : `Partner ${m} m behind`;
-        sub = you ? 'Steer down (← or ↓) to ride down for the change yourself, at about 15 m' : '';
         tone = m <= 18 ? 'go' : 'wait';
       } else { text = 'Resting'; sub = `Partner ${m > 0 ? m + ' m behind' : 'coming round'}: watch the mirror`; }
     } else {
       const g = race.changeGuide(me);
       if (g) {
         const d = Math.max(0, Math.round(g.distance));
-        text = g.ready ? 'Hold steady: change!' : `Change: ride up to the outline · ${d} m`;
-        sub = g.ready ? '' : 'Your partner comes down on your right';
+        text = g.ready ? 'Change!' : `Change · ${d} m`;
         tone = g.ready ? 'go' : 'wait';
       } else {
-        const laps = (me.s - me.racingSince) / race.lap;
-        text = 'In the race';
-        sub = laps < 0.8 ? 'Partner resting at the top' : 'Partner will drop in when you come round';
+        text = 'Racing';
       }
     }
     el.dataset.tone = tone;
