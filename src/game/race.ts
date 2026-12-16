@@ -35,6 +35,8 @@ export interface PlayerInput {
   dropIn?: boolean;
   /** On a trainer: pedalling slower than the gear is turning resists the pedals, 0 (none) to 1 (stopped). */
   brake?: number;
+  /** On a trainer: your cadence, rpm. Your speed then follows your gear (see move). */
+  cadence?: number;
 }
 
 type Mode = 'neutral' | 'ride' | 'moveUp' | 'attack' | 'break' | 'chase' | 'sprint' | 'recover' | 'swing' | 'rest' | 'done';
@@ -1943,6 +1945,15 @@ export class Race {
     ke -= r.mass * G * (tr.height(u1, r.lat) - h0);
     const v0 = r.v;
     r.v = Math.sqrt(Math.max(0, 2 * ke / M));
+    // You, pedalling on a trainer: a fixed gear. Your speed is your gear times your cadence (51 x 14
+    // at 110 rpm: 50 km/h), followed within about half a second, so a sling's push or the banking's
+    // pull shows for a moment and then your legs set the speed again. Stop pedalling (under 30 rpm)
+    // and you roll on as before.
+    const rpm = r === this.player ? this.input.cadence : undefined;
+    if (rpm !== undefined && rpm >= 30) {
+      const vGear = rpm / 60 * r.dev;
+      r.v += (vGear - r.v) * Math.min(1, 2.2 * dt);
+    }
     r.accel = (r.v - v0) / dt;
     r.cadence = r.v / r.dev * 60;
     r.crank = (r.crank + r.cadence / 60 * 2 * Math.PI * dt) % (2 * Math.PI);

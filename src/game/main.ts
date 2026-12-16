@@ -1001,6 +1001,8 @@ class Game {
         // (Behind a derny the paddles' brakes ask the pilot for pace instead.)
         brake: Math.max(this.brake, race.myDerny || race.madison ? 0 : pad.brake),
         effort: this.effort, sprint: this.keys.has(' ') || pad.sprint || this.held.has('t-sprint'), follow: this.follow,
+        // Your cadence on the trainer: with a fixed gear it sets your speed.
+        cadence: this.onTrainer && power !== undefined && this.realCadence !== null ? this.realCadence : undefined,
         // Right steers up the track, left down it (keys, paddles, the on-screen arrows, or tilting the phone).
         steer: Math.max(-1, Math.min(1, keySteer + pad.steer + touchSteer + (this.tilt.on ? this.tilt.steer : 0))),
         // Resting in a madison: steering down takes you off the automatic roll to ride the change yourself.

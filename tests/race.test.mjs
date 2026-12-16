@@ -492,3 +492,17 @@ test('derny: your pilot looks back every half lap, eases when you are gapped, wa
   while (race.t < t1 + 40 && !back) { race.step(1 / 20); back = d.gap() < 0.5; }
   assert.ok(back, 'you got back on');
 });
+
+test('on a trainer your fixed gear sets your speed: 51 x 14 at 110 rpm is about 50 km/h', () => {
+  const field = buildField(you, { size: 6, rangeLo: 0.92, rangeHi: 1.06, spread: 0.6, aggression: 0.5, seed: 2 });
+  const race = new Race(track, [buildPlayer(you, 51, 14), ...field], { type: 'scratch', laps: 40, sprintEvery: 0, seed: 2 });
+  while (!race.started) race.step(1 / 60);
+  race.input = { ...race.input, follow: false, power: 300, cadence: 110 };
+  for (let i = 0; i < 60 * 8; i++) race.step(1 / 60);
+  const kmh = race.player.v * 3.6;
+  assert.ok(Math.abs(kmh - 50.4) < 1.2, `${kmh.toFixed(1)} km/h`);
+  // Stop pedalling: you roll on, slowing gently, not to a halt.
+  race.input = { ...race.input, power: 0, cadence: 0 };
+  for (let i = 0; i < 60 * 2; i++) race.step(1 / 60);
+  assert.ok(race.player.v * 3.6 > 42, `rolling at ${(race.player.v * 3.6).toFixed(1)} km/h`);
+});

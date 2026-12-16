@@ -1,6 +1,6 @@
 // The page: profile, pairing and test ride screens.
 
-const APP_VERSION = '0.45.1';
+const APP_VERSION = '0.46.0';
 const KEY = { profile: 'velodrome.profile', devices: 'velodrome.devices', passed: 'velodrome.passed' };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

@@ -1,4 +1,4 @@
-# Velodrome, version 0.45.1: a cleaner race screen
+# Velodrome, version 0.46: your gear sets your speed
 
 A 3D velodrome game with AI riders built from your profile. You can ride scratch races, points races and the Madison, on three tracks: a modern 250 m indoor track, 't Kuipke in Gent and Herne Hill in London. The trainer pairing and test ride from milestone 1 are still on their own tabs.
 
@@ -67,6 +67,14 @@ The game can be served from a website, so other people play it at an address ins
   game runs with the keyboard or touch controls.
 
 ## What's in this version
+
+New in 0.46:
+
+- **On a trainer, your gear and cadence set your speed**, as on a fixed gear: 51 × 14 at 110 rpm is
+  50 km/h (7.6 m a pedal turn on a 700c wheel). Before, the speed came from your watts, and with the
+  draft and the trainer resistance setting it could run well ahead of your legs (about 60 km/h at
+  110 rpm in the bunch). A hand sling or the banking still shows for a moment; then your legs set the
+  pace again, within about half a second. Stop pedalling and you roll on, as in 0.40.
 
 New in 0.45.1:
 
